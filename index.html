@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca Comunitária Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #FEF3C7; }
+        .book-card { transition: transform 0.3s, box-shadow 0.3s; background-color: #FFFFFF; }
+        .book-card:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
+        .swap-button { transition: background-color 0.2s, transform 0.1s; }
+        .swap-button:active { transform: scale(0.98); }
+    </style>
+</head>
+<body class="p-4 sm:p-8 min-h-screen">
+    <div id="app" class="w-full max-w-6xl mx-auto rounded-xl shadow-2xl bg-white p-6 md:p-10">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-amber-800 mb-2 text-center">📚 Estante Comunitária</h1>
+        <p class="text-center text-gray-600 mb-8">Troque e doe livros na sua vizinhança. Compartilhe o saber!</p>
+
+        <!-- Barra de Busca e Filtro -->
+        <div class="flex flex-col sm:flex-row gap-4 mb-8 p-4 bg-amber-50 rounded-lg shadow-inner">
+            <input type="text" id="search-input" placeholder="Buscar por título ou autor..." class="flex-grow p-3 border border-amber-300 rounded-lg focus:ring-amber-500 focus:border-amber-500">
+            <select id="genre-filter" class="p-3 border border-amber-300 rounded-lg bg-white text-gray-700">
+                <option value="all">Todos os Gêneros</option>
+                <option value="ficcao">Ficção</option>
+                <option value="nao-ficcao">Não Ficção</option>
+                <option value="infantil">Infantil</option>
+                <option value="tecnologia">Tecnologia</option>
+            </select>
+        </div>
+
+        <!-- Catálogo de Livros -->
+        <div id="book-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <!-- Cards de Livros aqui -->
+        </div>
+
+        <!-- Modal Simulado de Contato -->
+        <div id="contact-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-2xl relative border-t-8 border-amber-500">
+                <button id="close-modal" class="absolute top-3 right-3 text-gray-400 hover:text-gray-700 text-3xl font-bold">&times;</button>
+                <h2 class="text-2xl font-bold text-amber-800 mb-4">Interesse Registrado!</h2>
+                <p class="text-gray-700 mb-6">Seu interesse em "<span id="modal-book-title" class="font-semibold italic"></span>" foi registrado.</p>
+                <p class="text-sm text-gray-500">O proprietário do livro será notificado para iniciar a troca. Verifique sua caixa de entrada (simulada) em breve!</p>
+                <button class="bg-amber-600 text-white font-bold py-2 px-4 w-full rounded-lg mt-6 hover:bg-amber-700 transition" onclick="document.getElementById('contact-modal').classList.add('hidden')">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const initialBooks = [
+            { id: 1, title: "O Senhor dos Anéis", author: "J.R.R. Tolkien", genre: "ficcao", owner: "Maria A.", condition: "Novo", imgUrl: "https://placehold.co/150x220/8B5CF6/FFFFFF?text=LOTR", location: "Centro" },
+            { id: 2, title: "Sapiens: Uma Breve História da Humanidade", author: "Yuval Noah Harari", genre: "nao-ficcao", owner: "João C.", condition: "Usado", imgUrl: "https://placehold.co/150x220/EF4444/FFFFFF?text=SAPIENS", location: "Zona Sul" },
+            { id: 3, title: "O Pequeno Príncipe", author: "Antoine de Saint-Exupéry", genre: "infantil", owner: "Ana P.", condition: "Ótimo", imgUrl: "https://placehold.co/150x220/FBBF24/000000?text=PRINCIPE", location: "Zona Leste" },
+            { id: 4, title: "Clean Code", author: "Robert C. Martin", genre: "tecnologia", owner: "Pedro R.", condition: "Usado", imgUrl: "https://placehold.co/150x220/10B981/FFFFFF?text=CODE", location: "Centro" },
+            { id: 5, title: "1984", author: "George Orwell", genre: "ficcao", owner: "Julia M.", condition: "Novo", imgUrl: "https://placehold.co/150x220/374151/FFFFFF?text=1984", location: "Zona Sul" }
+        ];
+
+        const bookListEl = document.getElementById('book-list');
+        const searchInput = document.getElementById('search-input');
+        const genreFilter = document.getElementById('genre-filter');
+        const contactModal = document.getElementById('contact-modal');
+        const modalBookTitle = document.getElementById('modal-book-title');
+
+        // Função para renderizar um card de livro
+        function renderBookCard(book) {
+            const card = document.createElement('div');
+            card.className = "book-card rounded-xl overflow-hidden shadow-lg border border-gray-100 p-4 flex flex-col items-center text-center";
+            
+            let genreColor = '';
+            if (book.genre === 'ficcao') genreColor = 'bg-indigo-100 text-indigo-700';
+            else if (book.genre === 'nao-ficcao') genreColor = 'bg-red-100 text-red-700';
+            else if (book.genre === 'infantil') genreColor = 'bg-yellow-100 text-yellow-700';
+            else if (book.genre === 'tecnologia') genreColor = 'bg-green-100 text-green-700';
+
+            card.innerHTML = `
+                <img src="${book.imgUrl}" alt="Capa do livro ${book.title}" class="w-32 h-48 object-cover rounded-md shadow-md mb-4" onerror="this.onerror=null; this.src='https://placehold.co/150x220/D1D5DB/4B5563?text=Capa+Indisponível'">
+                <div class="flex-grow w-full">
+                    <h3 class="text-lg font-bold text-gray-800 truncate mb-1" title="${book.title}">${book.title}</h3>
+                    <p class="text-sm text-gray-500 italic mb-2">${book.author}</p>
+                    <span class="inline-block text-xs font-semibold px-2 py-0.5 rounded-full ${genreColor} mb-3">${book.genre.charAt(0).toUpperCase() + book.genre.slice(1)}</span>
+                    <p class="text-xs text-gray-600">Dono: ${book.owner} | Local: ${book.location}</p>
+                </div>
+                <button data-id="${book.id}" class="swap-button bg-amber-500 text-white font-semibold py-2 px-4 w-full rounded-lg mt-4 hover:bg-amber-600 shadow-md">
+                    Quero Trocar! 🤝
+                </button>
+            `;
+            
+            // Adiciona o listener para o botão de troca
+            card.querySelector('.swap-button').addEventListener('click', () => {
+                modalBookTitle.textContent = book.title;
+                contactModal.classList.remove('hidden');
+            });
+
+            return card;
+        }
+
+        // Função principal de filtragem e renderização
+        function filterAndRenderBooks() {
+            const searchText = searchInput.value.toLowerCase();
+            const selectedGenre = genreFilter.value;
+
+            const filteredBooks = initialBooks.filter(book => {
+                const matchesSearch = book.title.toLowerCase().includes(searchText) || book.author.toLowerCase().includes(searchText);
+                const matchesGenre = selectedGenre === 'all' || book.genre === selectedGenre;
+                return matchesSearch && matchesGenre;
+            });
+
+            bookListEl.innerHTML = '';
+            if (filteredBooks.length === 0) {
+                bookListEl.innerHTML = '<p class="col-span-full text-center text-xl text-gray-500 py-10">Nenhum livro encontrado com esses critérios.</p>';
+            } else {
+                filteredBooks.forEach(book => {
+                    bookListEl.appendChild(renderBookCard(book));
+                });
+            }
+        }
+
+        // Adiciona listeners aos elementos de filtro
+        searchInput.addEventListener('input', filterAndRenderBooks);
+        genreFilter.addEventListener('change', filterAndRenderBooks);
+        document.getElementById('close-modal').addEventListener('click', () => contactModal.classList.add('hidden'));
+        contactModal.addEventListener('click', (e) => {
+            if (e.target === contactModal) {
+                contactModal.classList.add('hidden');
+            }
+        });
+
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', filterAndRenderBooks);
+    </script>
+</body>
+</html>
